@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMEGA · Ficha de un proceso</title>
+<style>
+  :root {
+    --azul: #1f3a5f;
+    --azul-claro: #e8eef5;
+    --texto: #1d2530;
+    --gris: #5b6470;
+    --borde: #d5dae1;
+    --fondo: #f6f7f9;
+    --verde: #2e7d4f;
+    --ambar: #9a6200;
+    --aviso-fondo: #fff7e0;
+    --aviso-borde: #e3c26b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--texto);
+    background: var(--fondo);
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--borde);
+    background: #fff;
+    padding: .45rem .9rem;
+    border-radius: 4px;
+  }
+  button:hover { border-color: var(--azul); }
+  button.principal { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+  .barra {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between;
+    padding: .6rem 1.2rem;
+    background: var(--azul); color: #fff;
+  }
+  .marca strong { letter-spacing: .12em; }
+  .marca span { opacity: .8; margin-left: .6rem; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .barra button { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+  .barra button:hover { border-color: #fff; }
+  .barra button.principal { background: #fff; color: var(--azul); border-color: #fff; }
+  #mensaje { font-size: .85rem; opacity: .9; margin-right: .4rem; }
+
+  .cuerpo { display: grid; grid-template-columns: 270px 1fr; min-height: calc(100vh - 52px); }
+  nav { background: #fff; border-right: 1px solid var(--borde); padding: 1rem .6rem; }
+  .nav-fija { position: sticky; top: 64px; }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav li { margin-bottom: 2px; }
+  nav button {
+    width: 100%; display: flex; gap: .5rem; align-items: baseline;
+    text-align: left; border: 0; background: transparent; padding: .5rem .6rem;
+  }
+  nav button:hover { background: var(--fondo); }
+  nav button.actual { background: var(--azul-claro); font-weight: 600; }
+  .num { color: var(--gris); min-width: 1.2rem; }
+  .estado { margin-left: auto; font-size: .78rem; font-weight: 400; white-space: nowrap; }
+  .estado.completa { color: var(--verde); }
+  .estado.pendiente { color: var(--ambar); }
+  .chip-aviso {
+    font-size: .72rem; font-weight: 400; color: #7a4f00;
+    background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); border-radius: 3px; padding: 0 .3rem;
+  }
+  .nota-lateral { color: var(--gris); font-size: .8rem; margin: 1.2rem .6rem 0; }
+
+  main { padding: 1.6rem 2.2rem 3rem; max-width: 1000px; }
+  .paso { color: var(--gris); font-size: .85rem; margin: 0; }
+  h1 { margin: .2rem 0 .3rem; font-size: 1.6rem; color: var(--azul); }
+  .intro { margin: 0 0 1.2rem; color: var(--gris); }
+
+  .aviso {
+    background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); border-left-width: 4px;
+    padding: .6rem .8rem; margin: 0 0 .8rem; border-radius: 3px;
+  }
+  .pregunta { background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: .9rem 1rem; margin-bottom: .8rem; }
+  .pregunta > .texto { display: block; font-weight: 600; margin-bottom: .3rem; }
+  .oblig { color: #b03a2e; }
+  .ayuda { margin: 0 0 .5rem; color: var(--gris); font-size: .88rem; }
+  input[type=text], textarea, select {
+    width: 100%; padding: .45rem .55rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid #9db6d6; border-color: var(--azul); }
+  input.corto { max-width: 10rem; }
+  textarea { min-height: 5.5rem; resize: vertical; }
+  .opciones label { display: flex; gap: .5rem; align-items: baseline; padding: .15rem 0; cursor: pointer; }
+  .opciones.en-linea { display: flex; gap: 1.5rem; }
+
+  fieldset.bloque { border: 1px solid var(--borde); border-radius: 6px; padding: .8rem 1rem .4rem; margin: 0 0 1rem; background: #fbfcfd; }
+  fieldset.bloque legend { font-weight: 700; color: var(--azul); padding: 0 .4rem; }
+
+  .tabla-envoltorio { overflow-x: auto; }
+  table.editable { border-collapse: collapse; width: 100%; min-width: 560px; }
+  table.editable th { text-align: left; font-size: .82rem; font-weight: 600; color: var(--gris); padding: .2rem .3rem; }
+  table.editable td { padding: .15rem .2rem; vertical-align: top; }
+  table.editable td.quitar { width: 1%; }
+  table.editable textarea { min-height: 2.4rem; height: 2.4rem; resize: none; overflow: hidden; }
+  .boton-pequeno { padding: .25rem .6rem; font-size: .85rem; }
+  .boton-texto { border: 0; background: transparent; color: var(--gris); padding: .3rem .4rem; }
+  .boton-texto:hover { color: #b03a2e; }
+
+  .navegacion { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+
+  .resumen-revisar { background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+  .resumen-revisar ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+  .botones-revisar { display: flex; gap: .5rem; margin: 0 0 1rem; }
+  pre.ficha {
+    background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: 1rem 1.2rem;
+    white-space: pre-wrap; word-break: break-word; font-size: .85rem; line-height: 1.5;
+    font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+  }
+
+  .bienvenida { background: #fff; border: 1px solid var(--borde); border-left: 4px solid var(--azul); border-radius: 6px;
+    padding: .8rem 1rem; margin: 0 0 1.2rem; }
+  .bienvenida p { margin: .2rem 0; }
+  .adjuntos { margin-top: 1.4rem; }
+  .adjuntos h2 { font-size: 1.15rem; color: var(--azul); margin: 0 0 .3rem; }
+  .zona { background: #fff; border: 2px dashed var(--borde); border-radius: 6px; padding: .9rem 1rem; margin-bottom: .8rem; }
+  .zona.encima { border-color: var(--azul); background: var(--azul-claro); }
+  .zona .titulo { font-weight: 600; display: block; margin-bottom: .2rem; }
+  .zona .botones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 .2rem; }
+  .zona .suelta { color: var(--gris); font-size: .85rem; }
+  ul.lista-adjuntos { list-style: none; margin: .4rem 0 0; padding: 0; font-size: .9rem; }
+  ul.lista-adjuntos li { display: flex; gap: .6rem; align-items: baseline; padding: .15rem 0; border-top: 1px solid #eef0f3; }
+  ul.lista-adjuntos .peso { color: var(--gris); font-size: .8rem; margin-left: auto; white-space: nowrap; }
+  .listo { color: var(--verde); font-weight: 600; }
+  .enviar { background: #eef7f1; border: 1px solid #9cc9ad; border-left-width: 4px; border-radius: 6px;
+    padding: .8rem 1rem; margin: 0 0 1rem; }
+  .enviar p { margin: .25rem 0; }
+
+  @media (max-width: 820px) {
+    .cuerpo { grid-template-columns: 1fr; }
+    .nav-fija { position: static; }
+    nav { border-right: 0; border-bottom: 1px solid var(--borde); }
+    main { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><strong>OMEGA</strong><span>Ficha de un proceso</span></div>
+  <div class="acciones">
+    <span id="mensaje" role="status"></span>
+    <button id="btn-cargar" type="button">Cargar respuestas</button>
+    <button id="btn-guardar" type="button">Guardar respuestas</button>
+    <button id="btn-paquete" type="button" class="principal">Descargar para enviar</button>
+    <input id="archivo" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<div class="cuerpo">
+  <nav aria-label="Secciones">
+    <div class="nav-fija">
+      <ol id="lista-secciones"></ol>
+      <p class="nota-lateral">Las respuestas no se guardan solas: usa «Guardar respuestas» y, otro día, «Cargar respuestas». Los archivos adjuntos tampoco: si cierras la página, hay que volver a adjuntarlos.</p>
+    </div>
+  </nav>
+  <main id="principal"></main>
+</div>
+
+<script src="preguntas.js"></script>
+<script src="ficha.js"></script>
+<script src="zip.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var BANCO = window.OMEGA_BANCO;
+  var F = window.OmegaFicha;
+  var principal = document.getElementById("principal");
+  var listaSecciones = document.getElementById("lista-secciones");
+  var mensaje = document.getElementById("mensaje");
+
+  if (!BANCO || !F) {
+    principal.textContent = "No se han podido cargar «preguntas.js» o «ficha.js». Tienen que estar en la misma carpeta que este archivo.";
+    return;
+  }
+
+  var estado = { respuestas: {}, seccion: 0, cambios: false, adjuntos: { entrada: [], salida: [], plantilla: [], logo: [] }, descargado: "" };
+  var CONTACTO = String(window.OMEGA_CONTACTO || "").trim();
+  var MAX_CORREO = 20 * 1024 * 1024;
+
+  // Textos de ayuda pensados para quien rellena el formulario desde fuera (sin tocar el banco de preguntas).
+  var AYUDAS = {
+    "ejemplo.entrada_nombres": "Se rellena solo al adjuntar los archivos más abajo.",
+    "ejemplo.salida_nombre": "Se rellena solo al adjuntar el archivo más abajo.",
+    "salida.plantilla_archivo": "Adjunta la plantilla en la sección «El ejemplo»: el nombre se rellena solo.",
+    "salida.pdf.logo_archivo": "Adjunta el logo en la sección «El ejemplo»: el nombre se rellena solo."
+  };
+  var AVISOS = {
+    "sin_ejemplo_entrada": "Falta el archivo de entrada de ejemplo: sin él no se puede hacer el programa."
+  };
+  var firma = "";
+  var contador = 0;
+
+  /* ---------------------------------------------------------- utilidades */
+
+  function el(tag, props, hijos) {
+    var n = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        var v = props[k];
+        if (v === undefined || v === null || v === false) return;
+        if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v);
+        else if (k === "class") n.className = v;
+        else if (k === "value") n.value = v;
+        else if (k === "checked") n.checked = !!v;
+        else n.setAttribute(k, v === true ? "" : v);
+      });
+    }
+    [].concat(hijos === undefined ? [] : hijos).forEach(function (h) {
+      if (h === null || h === undefined || h === false) return;
+      n.appendChild(typeof h === "string" ? document.createTextNode(h) : h);
+    });
+    return n;
+  }
+
+  function avisar(texto) {
+    mensaje.textContent = texto;
+    clearTimeout(avisar.t);
+    avisar.t = setTimeout(function () { mensaje.textContent = ""; }, 6000);
+  }
+
+  function descargar(nombre, texto, tipo) {
+    var blob = new Blob([texto], { type: tipo + ";charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* ---------------------------------------------------------- respuestas */
+
+  function leer(ruta) {
+    var o = estado.respuestas;
+    for (var i = 0; i < ruta.length; i++) {
+      if (o === null || typeof o !== "object") return undefined;
+      o = o[ruta[i]];
+    }
+    return o;
+  }
+
+  function escribir(ruta, valor, repintarSiempre) {
+    var o = estado.respuestas;
+    for (var i = 0; i < ruta.length - 1; i++) {
+      var k = ruta[i];
+      if (o[k] === null || typeof o[k] !== "object") o[k] = typeof ruta[i + 1] === "number" ? [] : {};
+      o = o[k];
+    }
+    var ultima = ruta[ruta.length - 1];
+    if (valor === undefined) delete o[ultima];
+    else o[ultima] = valor;
+    estado.cambios = true;
+    alCambiar(repintarSiempre);
+  }
+
+  /* ---------------------------------------------------------- pintar */
+
+  function firmaVisibilidad(norm) {
+    var partes = [];
+    (function recorrer(preguntas, valores, prefijo) {
+      preguntas.forEach(function (p) {
+        if (!F.cumple(p.condicion, valores)) return;
+        if (p.tipo === "bloque") {
+          (valores[p.id] || []).forEach(function (rep, i) {
+            recorrer(p.preguntas, rep, prefijo + p.id + "#" + i + "/");
+          });
+        }
+        partes.push(prefijo + p.id);
+      });
+    })(BANCO.secciones[estado.seccion].preguntas || [], norm, "");
+    return estado.seccion + ":" + partes.join(",");
+  }
+
+  function pintar() {
+    var norm = F.normalizar(BANCO, estado.respuestas);
+    pintarLateral(norm);
+    pintarSeccion(norm);
+    firma = firmaVisibilidad(norm);
+  }
+
+  function alCambiar(repintarSiempre) {
+    var norm = F.normalizar(BANCO, estado.respuestas);
+    var nueva = firmaVisibilidad(norm);
+    pintarLateral(norm);
+    if (repintarSiempre || nueva !== firma || BANCO.secciones[estado.seccion].revisar) {
+      pintarSeccionConservandoFoco(norm);
+      firma = nueva;
+    } else {
+      pintarAvisosSeccion(norm);
+    }
+  }
+
+  function pintarSeccionConservandoFoco(norm) {
+    var activo = document.activeElement;
+    var ruta = activo && activo.getAttribute ? activo.getAttribute("data-ruta") : null;
+    var y = window.scrollY;
+    pintarSeccion(norm);
+    window.scrollTo(0, y);
+    if (ruta) {
+      var nuevo = principal.querySelector('[data-ruta="' + ruta.replace(/"/g, '\\"') + '"]');
+      if (nuevo) nuevo.focus();
+    }
+  }
+
+  function pintarLateral(norm) {
+    var faltan = F.faltanObligatorias(BANCO, norm);
+    var avisos = F.calcularAvisos(BANCO, norm);
+    listaSecciones.innerHTML = "";
+    BANCO.secciones.forEach(function (s, i) {
+      var nf = faltan.filter(function (f) { return f.seccion === s.id; }).length;
+      var na = avisos.filter(function (a) { return a.seccion === s.id; }).length;
+      var txt, clase;
+      if (s.revisar) {
+        txt = faltan.length ? "Faltan " + faltan.length : "Lista";
+        clase = faltan.length ? "pendiente" : "completa";
+      } else if (nf) {
+        txt = "Faltan " + nf;
+        clase = "pendiente";
+      } else {
+        txt = "Completa";
+        clase = "completa";
+      }
+      listaSecciones.appendChild(el("li", null, el("button", {
+        type: "button",
+        class: i === estado.seccion ? "actual" : "",
+        "aria-current": i === estado.seccion ? "step" : null,
+        onclick: function () { irA(i); }
+      }, [
+        el("span", { class: "num" }, String(i + 1)),
+        el("span", null, s.titulo),
+        na ? el("span", { class: "chip-aviso", title: "Hay avisos en esta sección" }, "Aviso") : null,
+        el("span", { class: "estado " + clase }, txt)
+      ])));
+    });
+  }
+
+  function pintarAvisosSeccion(norm) {
+    var caja = document.getElementById("avisos-seccion");
+    if (!caja) return;
+    var s = BANCO.secciones[estado.seccion];
+    caja.innerHTML = "";
+    F.calcularAvisos(BANCO, norm).forEach(function (a) {
+      if (s.revisar || a.seccion === s.id) caja.appendChild(el("div", { class: "aviso" }, AVISOS[a.id] || a.texto));
+    });
+  }
+
+  function pintarSeccion(norm) {
+    var s = BANCO.secciones[estado.seccion];
+    var total = BANCO.secciones.length;
+    principal.innerHTML = "";
+    principal.appendChild(el("p", { class: "paso" }, "Sección " + (estado.seccion + 1) + " de " + total));
+    principal.appendChild(el("h1", null, s.titulo));
+    if (s.intro) principal.appendChild(el("p", { class: "intro" }, s.intro));
+    if (estado.seccion === 0) principal.appendChild(el("div", { class: "bienvenida" }, [
+      el("p", null, [el("strong", null, "Cómo funciona. "), "Contesta las preguntas sobre el proceso que quieres automatizar. "
+        + "En «El ejemplo» adjuntas un archivo real de entrada y la salida correcta, hecha a mano. "
+        + "Al final pulsas «Descargar para enviar» y mandas ese archivo."]),
+      el("p", null, "Nada se sube a internet: todo se queda en tu ordenador hasta que tú lo envíes.")
+    ]));
+    principal.appendChild(el("div", { id: "avisos-seccion" }));
+    pintarAvisosSeccion(norm);
+
+    if (s.revisar) {
+      pintarRevisar(norm);
+    } else {
+      var caja = el("div", { class: "preguntas" });
+      pintarPreguntas(caja, s.preguntas || [], norm, []);
+      principal.appendChild(caja);
+      if (s.id === "ejemplo") principal.appendChild(panelAdjuntos(norm));
+    }
+    principal.querySelectorAll("table.editable textarea").forEach(ajustarAltura);
+
+    principal.appendChild(el("div", { class: "navegacion" }, [
+      el("button", { type: "button", disabled: estado.seccion === 0, onclick: function () { irA(estado.seccion - 1); } }, "Anterior"),
+      estado.seccion < total - 1
+        ? el("button", { type: "button", class: "principal", onclick: function () { irA(estado.seccion + 1); } }, "Siguiente")
+        : el("span")
+    ]));
+  }
+
+  // Las celdas de texto de las tablas crecen para que se vea todo lo escrito.
+  function ajustarAltura(area) {
+    area.style.height = "auto";
+    area.style.height = (area.scrollHeight + 2) + "px";
+  }
+
+  function irA(i) {
+    if (i < 0 || i >= BANCO.secciones.length) return;
+    estado.seccion = i;
+    pintar();
+    window.scrollTo(0, 0);
+  }
+
+  function pintarPreguntas(contenedor, preguntas, valores, prefijo) {
+    preguntas.forEach(function (p) {
+      if (!F.cumple(p.condicion, valores)) return;
+      if (p.tipo === "bloque") {
+        (valores[p.id] || []).forEach(function (rep, i) {
+          var fs = el("fieldset", { class: "bloque" }, el("legend", null, p.titulo.replace("{n}", String(i + 1))));
+          pintarPreguntas(fs, p.preguntas, rep, prefijo.concat([p.id, i]));
+          contenedor.appendChild(fs);
+        });
+        return;
+      }
+      contenedor.appendChild(campo(p, valores[p.id], prefijo.concat([p.id])));
+    });
+  }
+
+  function campo(p, valorNorm, ruta) {
+    var crudo = leer(ruta);
+    var id = "c" + (++contador);
+    var rutaTxt = JSON.stringify(ruta);
+    var caja = el("div", { class: "pregunta" });
+    caja.appendChild(el("label", { class: "texto", for: id, id: id + "-t" }, [
+      p.texto,
+      p.obligatoria ? el("span", { class: "oblig", title: "Obligatoria" }, " *") : null
+    ]));
+    var ayuda = AYUDAS[p.id] || p.ayuda;
+    if (ayuda) caja.appendChild(el("p", { class: "ayuda" }, ayuda));
+
+    function texto(v) { return typeof v === "string" || typeof v === "number" ? String(v) : ""; }
+
+    switch (p.tipo) {
+      case "texto_corto":
+        caja.appendChild(el("input", { type: "text", id: id, "data-ruta": rutaTxt, value: texto(crudo),
+          oninput: function (e) { escribir(ruta, e.target.value); } }));
+        break;
+      case "texto_largo":
+        caja.appendChild(el("textarea", { id: id, "data-ruta": rutaTxt, value: texto(crudo),
+          oninput: function (e) { escribir(ruta, e.target.value); } }));
+        break;
+      case "numero":
+        caja.appendChild(el("input", { type: "text", inputmode: "decimal", class: "corto", id: id, "data-ruta": rutaTxt,
+          value: crudo !== undefined ? texto(crudo) : (p.defecto !== undefined ? String(p.defecto) : ""),
+          onchange: function (e) { escribir(ruta, e.target.value); } }));
+        break;
+      case "opcion":
+      case "si_no":
+        var opciones = p.tipo === "si_no" ? ["Sí", "No"] : p.opciones;
+        var grupo = el("div", { class: "opciones" + (p.tipo === "si_no" ? " en-linea" : ""), role: "radiogroup", "aria-labelledby": id + "-t" });
+        opciones.forEach(function (o, k) {
+          grupo.appendChild(el("label", null, [
+            el("input", { type: "radio", name: id, id: k === 0 ? id : null, "data-ruta": k === 0 ? rutaTxt : null,
+              checked: valorNorm === o, onchange: function () { escribir(ruta, o); } }),
+            o
+          ]));
+        });
+        caja.appendChild(grupo);
+        break;
+      case "varias":
+        var marcadas = Array.isArray(valorNorm) ? valorNorm : [];
+        var grupoV = el("div", { class: "opciones", role: "group", "aria-labelledby": id + "-t" });
+        p.opciones.forEach(function (o, k) {
+          grupoV.appendChild(el("label", null, [
+            el("input", { type: "checkbox", id: k === 0 ? id : null, value: o, checked: marcadas.indexOf(o) >= 0,
+              onchange: function () {
+                var sel = [].slice.call(grupoV.querySelectorAll("input:checked")).map(function (x) { return x.value; });
+                escribir(ruta, sel);
+              } }),
+            o
+          ]));
+        });
+        caja.appendChild(grupoV);
+        break;
+      case "tabla":
+        caja.appendChild(tablaEditable(p, ruta, id));
+        break;
+    }
+    return caja;
+  }
+
+  function tablaEditable(p, ruta, id) {
+    var filas = Array.isArray(leer(ruta)) ? leer(ruta) : [];
+    var n = Math.max(filas.length, 1);
+    var cabecera = el("tr", null, p.columnas.map(function (c) { return el("th", null, c.titulo); }).concat([el("th")]));
+    var cuerpo = el("tbody");
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var fila = filas[i] || {};
+        var tr = el("tr");
+        p.columnas.forEach(function (c, k) {
+          var rutaCelda = ruta.concat([i, c.id]);
+          var valor = fila[c.id];
+          var control;
+          if (c.tipo === "opcion") {
+            control = el("select", { "data-ruta": JSON.stringify(rutaCelda), "aria-label": c.titulo,
+              onchange: function (e) { escribir(rutaCelda, e.target.value || undefined); } },
+              [el("option", { value: "" }, "")].concat(c.opciones.map(function (o) {
+                return el("option", { value: o, selected: valor === o }, o);
+              })));
+          } else {
+            control = el(c.tipo === "texto" ? "textarea" : "input", { type: c.tipo === "texto" ? null : "text",
+              rows: c.tipo === "texto" ? "1" : null, "data-ruta": JSON.stringify(rutaCelda), "aria-label": c.titulo,
+              id: i === 0 && k === 0 ? id : null,
+              value: valor === undefined || valor === null ? "" : String(valor),
+              oninput: function (e) {
+                if (e.target.tagName === "TEXTAREA") ajustarAltura(e.target);
+                escribir(rutaCelda, e.target.value);
+              } });
+          }
+          tr.appendChild(el("td", null, control));
+        });
+        tr.appendChild(el("td", { class: "quitar" }, filas.length > 0 ? el("button", {
+          type: "button", class: "boton-texto", title: "Quitar esta fila",
+          onclick: function () {
+            var copia = filas.slice();
+            copia.splice(i, 1);
+            escribir(ruta, copia.length ? copia : undefined, true);
+          } }, "Quitar") : null));
+        cuerpo.appendChild(tr);
+      })(i);
+    }
+    var envoltorio = el("div", { class: "tabla-envoltorio" }, el("table", { class: "editable" }, [el("thead", null, cabecera), cuerpo]));
+    var anadir = el("button", { type: "button", class: "boton-pequeno", onclick: function () {
+      var copia = filas.slice();
+      while (copia.length < n) copia.push({});
+      copia.push({});
+      escribir(ruta, copia, true);
+      var celdas = principal.querySelectorAll('[data-ruta^="' + JSON.stringify(ruta.concat([copia.length - 1])).slice(0, -1).replace(/"/g, '\\"') + '"]');
+      if (celdas.length) celdas[0].focus();
+    } }, "Añadir fila");
+    return el("div", null, [envoltorio, el("p", { style: "margin:.4rem 0 0" }, anadir)]);
+  }
+
+  function pintarRevisar(norm) {
+    var faltan = F.faltanObligatorias(BANCO, norm);
+    var ficha = F.generarFicha(BANCO, estado.respuestas);
+    var resumen = el("div", { class: "resumen-revisar" }, [
+      el("p", { style: "margin:0" }, ["Código de ficha: ", el("strong", null, F.codigoFicha(BANCO, estado.respuestas)),
+        " · Versión del banco de preguntas: " + BANCO.version]),
+      faltan.length
+        ? el("div", null, [
+            el("p", { style: "margin:.6rem 0 0" }, "Faltan respuestas obligatorias:"),
+            el("ul", null, faltan.map(function (f) { return el("li", null, f.etiqueta + " (" + f.lugar + ")"); }))
+          ])
+        : el("p", { style: "margin:.6rem 0 0" }, "Están todas las respuestas obligatorias.")
+    ]);
+    principal.appendChild(resumen);
+    principal.appendChild(resumenAdjuntos());
+    if (estado.descargado) principal.appendChild(cajaEnviar());
+    principal.appendChild(el("div", { class: "botones-revisar" }, [
+      el("button", { type: "button", class: "principal", onclick: descargarPaquete }, "Descargar para enviar"),
+      el("button", { type: "button", onclick: descargarFicha }, "Solo la ficha"),
+      el("button", { type: "button", onclick: guardarRespuestas }, "Guardar respuestas")
+    ]));
+    principal.appendChild(el("pre", { class: "ficha", "aria-label": "Ficha" }, ficha));
+  }
+
+  /* ---------------------------------------------------------- adjuntos del ejemplo */
+
+  var PUEDE_CARPETA = "webkitdirectory" in document.createElement("input");
+  var UNO_SOLO = { salida: true, logo: true };
+
+  function entradaEsCarpeta(norm) {
+    return (norm["entrada.archivos"] || []).some(function (a) {
+      return a && /^Una carpeta/.test(a.cantidad || "");
+    });
+  }
+
+  function llevaLogo(norm) {
+    return norm["salida.tipo"] === "PDF" && norm["salida.pdf.logo"] === "Sí";
+  }
+
+  function peso(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return Math.round(n / 1024) + " KB";
+    return (n / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+  }
+
+  function pesoTotal() {
+    var t = 0;
+    Object.keys(estado.adjuntos).forEach(function (k) {
+      estado.adjuntos[k].forEach(function (a) { t += a.archivo.size; });
+    });
+    return t;
+  }
+
+  // Lo que se ha arrastrado: archivos y carpetas enteras (con sus subcarpetas).
+  function leerArrastrados(dt, hecho) {
+    var items = dt.items ? [].slice.call(dt.items) : [];
+    var entradas = items.map(function (i) { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; }).filter(Boolean);
+    if (!entradas.length) {
+      hecho([].slice.call(dt.files || []).map(function (f) { return { ruta: f.name, archivo: f }; }));
+      return;
+    }
+    var res = [];
+    var pendientes = 0;
+    function fin() { if (--pendientes === 0) hecho(res); }
+    function recorrer(entrada) {
+      pendientes++;
+      if (entrada.isFile) {
+        entrada.file(function (f) {
+          res.push({ ruta: entrada.fullPath.replace(/^\/+/, ""), archivo: f });
+          fin();
+        }, fin);
+      } else if (entrada.isDirectory) {
+        var lector = entrada.createReader();
+        (function leerTodo() {
+          lector.readEntries(function (lote) {
+            if (!lote.length) { fin(); return; }
+            lote.forEach(recorrer);
+            leerTodo();
+          }, fin);
+        })();
+      } else {
+        fin();
+      }
+    }
+    entradas.forEach(recorrer);
+  }
+
+  function elegidos(input) {
+    return [].slice.call(input.files || []).map(function (f) {
+      return { ruta: f.webkitRelativePath || f.name, archivo: f };
+    });
+  }
+
+  function anadir(clave, nuevos) {
+    if (!nuevos.length) return;
+    var lista = UNO_SOLO[clave] ? nuevos.slice(0, 1) : estado.adjuntos[clave].concat(nuevos);
+    var vistas = {};
+    estado.adjuntos[clave] = lista.filter(function (a) {
+      if (vistas[a.ruta]) return false;
+      vistas[a.ruta] = true;
+      return true;
+    });
+    estado.descargado = "";
+    rellenarRespuestas(clave);
+    pintar();
+  }
+
+  function quitar(clave, i) {
+    estado.adjuntos[clave].splice(i, 1);
+    estado.descargado = "";
+    pintar();
+  }
+
+  // Al adjuntar, las preguntas de los nombres se contestan solas.
+  function rellenarRespuestas(clave) {
+    var r = estado.respuestas;
+    var lista = estado.adjuntos[clave];
+    if (!lista.length) return;
+    if (clave === "entrada") {
+      var grupos = {};
+      var orden = [];
+      lista.forEach(function (a) {
+        var partes = a.ruta.split("/");
+        var k = partes.length > 1 ? partes[0] : a.ruta;
+        if (!(k in grupos)) { grupos[k] = { carpeta: partes.length > 1, n: 0 }; orden.push(k); }
+        grupos[k].n++;
+      });
+      r["ejemplo.entrada_hay"] = "Sí";
+      r["ejemplo.entrada_nombres"] = orden.map(function (k) {
+        return grupos[k].carpeta ? k + " (carpeta con " + grupos[k].n + " archivo" + (grupos[k].n === 1 ? "" : "s") + ")" : k;
+      }).join("\n");
+    } else if (clave === "salida") {
+      r["ejemplo.salida_hay"] = "Sí";
+      r["ejemplo.salida_nombre"] = lista[0].archivo.name;
+    } else if (clave === "logo") {
+      r["salida.pdf.logo"] = "Sí";
+      r["salida.pdf.logo_archivo"] = lista[0].archivo.name;
+    } else {
+      r["salida.plantilla"] = "Sí";
+      r["salida.plantilla_archivo"] = lista.map(function (a) { return a.archivo.name; }).join(", ");
+    }
+    estado.cambios = true;
+  }
+
+  function zona(clave, titulo, texto, opciones) {
+    var input = el("input", { type: "file", hidden: true, multiple: UNO_SOLO[clave] ? null : true,
+      onchange: function () { anadir(clave, elegidos(input)); input.value = ""; } });
+    var inputCarpeta = opciones.carpeta && PUEDE_CARPETA ? el("input", { type: "file", hidden: true, webkitdirectory: true,
+      onchange: function () { anadir(clave, elegidos(inputCarpeta)); inputCarpeta.value = ""; } }) : null;
+    var lista = estado.adjuntos[clave];
+    var caja = el("div", { class: "zona", "data-zona": clave }, [
+      el("span", { class: "titulo" }, [titulo, lista.length ? el("span", { class: "listo" }, "  ✓") : null]),
+      el("p", { class: "ayuda", style: "margin:0" }, texto),
+      el("div", { class: "botones" }, [
+        inputCarpeta ? el("button", { type: "button", class: "principal", onclick: function () { inputCarpeta.click(); } }, "Elegir carpeta") : null,
+        el("button", { type: "button", class: inputCarpeta ? null : "principal", onclick: function () { input.click(); } },
+          UNO_SOLO[clave] ? "Elegir archivo" : "Elegir archivos"),
+        el("span", { class: "suelta" }, "o arrástralo aquí"),
+        input, inputCarpeta
+      ]),
+      lista.length ? el("ul", { class: "lista-adjuntos" }, lista.map(function (a, i) {
+        return el("li", null, [
+          el("span", null, a.ruta),
+          el("span", { class: "peso" }, peso(a.archivo.size)),
+          el("button", { type: "button", class: "boton-texto", title: "Quitar", onclick: function () { quitar(clave, i); } }, "Quitar")
+        ]);
+      })) : null
+    ]);
+    caja.addEventListener("dragover", function (e) { e.preventDefault(); caja.classList.add("encima"); });
+    caja.addEventListener("dragleave", function () { caja.classList.remove("encima"); });
+    caja.addEventListener("drop", function (e) {
+      e.preventDefault();
+      caja.classList.remove("encima");
+      leerArrastrados(e.dataTransfer, function (nuevos) { anadir(clave, nuevos); });
+    });
+    return caja;
+  }
+
+  function panelAdjuntos(norm) {
+    var carpeta = entradaEsCarpeta(norm);
+    var hijos = [
+      el("h2", null, "Adjunta el ejemplo"),
+      el("p", { class: "ayuda" }, "Con archivos reales. No se suben a ningún sitio: van dentro del archivo que descargas al final."),
+      zona("entrada", "1. Archivo de entrada real",
+        carpeta ? "La carpeta tal cual llega (por ejemplo, la de las facturas de un mes), con todo lo que trae, aunque haya archivos raros."
+                : "Tal cual llega, sin retocar. Si entran varios archivos, adjúntalos todos.",
+        { carpeta: carpeta }),
+      zona("salida", "2. Salida correcta, hecha a mano", "El archivo que habría que sacar con esa entrada, revisado.", {})
+    ];
+    if (norm["salida.plantilla"] === "Sí") {
+      hijos.push(zona("plantilla", "3. Plantilla", "La plantilla vacía que hay que rellenar.", {}));
+    }
+    if (llevaLogo(norm)) {
+      hijos.push(zona("logo", (norm["salida.plantilla"] === "Sí" ? "4" : "3") + ". Logo", "La imagen del logo que lleva el PDF (PNG o JPG).", {}));
+    }
+    if (pesoTotal() > MAX_CORREO) {
+      hijos.push(el("div", { class: "aviso" }, "Entre todo pesa " + peso(pesoTotal()) + ": puede que no quepa en un correo. "
+        + "Si no cabe, envíalo con WeTransfer o una carpeta compartida."));
+    }
+    return el("section", { class: "adjuntos", "aria-label": "Archivos del ejemplo" }, hijos);
+  }
+
+  function resumenAdjuntos() {
+    var a = estado.adjuntos;
+    function linea(lista, nombre) {
+      return el("li", null, lista.length ? [el("span", { class: "listo" }, "✓ "), nombre + ": " + lista.length + " archivo" + (lista.length === 1 ? "" : "s")]
+                                         : nombre + ": sin adjuntar");
+    }
+    var items = [linea(a.entrada, "Entrada"), linea(a.salida, "Salida correcta")];
+    var norm = F.normalizar(BANCO, estado.respuestas);
+    if (norm["salida.plantilla"] === "Sí") items.push(linea(a.plantilla, "Plantilla"));
+    if (llevaLogo(norm)) items.push(linea(a.logo, "Logo"));
+    return el("div", { class: "resumen-revisar" }, [
+      el("p", { style: "margin:0" }, "Archivos del ejemplo (se adjuntan en «El ejemplo»):"),
+      el("ul", null, items)
+    ]);
+  }
+
+  function nombreCarpeta() {
+    var nombre = String(estado.respuestas["proceso.nombre"] || "").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 60) || "Proceso";
+    return nombre + " (" + F.codigoFicha(BANCO, estado.respuestas).slice(0, 9) + ")";
+  }
+
+  function bytesDe(archivo) {
+    if (archivo.arrayBuffer) return archivo.arrayBuffer().then(function (b) { return new Uint8Array(b); });
+    return new Promise(function (ok, mal) {
+      var r = new FileReader();
+      r.onload = function () { ok(new Uint8Array(r.result)); };
+      r.onerror = mal;
+      r.readAsArrayBuffer(archivo);
+    });
+  }
+
+  function descargarPaquete() {
+    var norm = F.normalizar(BANCO, estado.respuestas);
+    var a = estado.adjuntos;
+    var faltan = F.faltanObligatorias(BANCO, norm);
+    var problemas = [];
+    if (!a.entrada.length) problemas.push("no has adjuntado el archivo de entrada");
+    if (!a.salida.length) problemas.push("no has adjuntado la salida correcta");
+    if (norm["salida.plantilla"] === "Sí" && !a.plantilla.length) problemas.push("no has adjuntado la plantilla");
+    if (llevaLogo(norm) && !a.logo.length) problemas.push("no has adjuntado el logo");
+    if (faltan.length) problemas.push("faltan " + faltan.length + " respuesta" + (faltan.length === 1 ? "" : "s") + " obligatoria" + (faltan.length === 1 ? "" : "s"));
+    if (problemas.length && !confirm("Ojo: " + problemas.join(", ") + ".\nSin eso no se puede hacer el programa. ¿Descargar igualmente?")) return;
+
+    var carpeta = nombreCarpeta();
+    var soloCarpeta = entradaEsCarpeta(norm) && (norm["entrada.archivos"] || []).length === 1
+      && a.entrada.length && a.entrada.every(function (x) { return x.ruta.indexOf("/") < 0; });
+    var lista = [
+      { ruta: carpeta + "/ficha.md", texto: F.generarFicha(BANCO, estado.respuestas) },
+      { ruta: carpeta + "/respuestas.json", texto: F.archivoRespuestas(BANCO, estado.respuestas) }
+    ];
+    a.entrada.forEach(function (x) {
+      lista.push({ ruta: carpeta + "/ejemplo/entrada/" + (soloCarpeta ? "Carpeta de ejemplo/" : "") + x.ruta, archivo: x.archivo });
+    });
+    a.salida.forEach(function (x) { lista.push({ ruta: carpeta + "/ejemplo/salida/" + x.archivo.name, archivo: x.archivo }); });
+    a.plantilla.concat(a.logo).forEach(function (x) { lista.push({ ruta: carpeta + "/plantilla/" + x.archivo.name, archivo: x.archivo }); });
+
+    avisar("Preparando el archivo…");
+    Promise.all(lista.map(function (x) {
+      if (x.texto !== undefined) return Promise.resolve({ ruta: x.ruta, datos: new TextEncoder().encode(x.texto), fecha: new Date() });
+      return bytesDe(x.archivo).then(function (d) { return { ruta: x.ruta, datos: d, fecha: new Date(x.archivo.lastModified || Date.now()) }; });
+    })).then(function (entradas) {
+      var zip = window.OmegaZip.crear(entradas);
+      var nombre = carpeta + ".zip";
+      var blob = new Blob([zip], { type: "application/zip" });
+      var enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+      setTimeout(function () { URL.revokeObjectURL(enlace.href); enlace.remove(); }, 2000);
+      estado.descargado = nombre;
+      estado.cambios = false;
+      avisar("Descargado: " + nombre);
+      if (!BANCO.secciones[estado.seccion].revisar) irA(BANCO.secciones.length - 1);
+      else pintar();
+    }).catch(function () {
+      alert("No se ha podido leer alguno de los archivos adjuntos. Vuelve a adjuntarlo y prueba otra vez.");
+    });
+  }
+
+  function cajaEnviar() {
+    var asunto = encodeURIComponent("Proceso para automatizar: " + (estado.respuestas["proceso.nombre"] || ""));
+    return el("div", { class: "enviar", role: "status" }, [
+      el("p", null, [el("strong", null, "Último paso. "), "Se ha descargado «" + estado.descargado + "» (mira en Descargas)."]),
+      CONTACTO
+        ? el("p", null, ["Envíalo por correo a ", el("a", { href: "mailto:" + CONTACTO + "?subject=" + asunto }, CONTACTO),
+            ", adjuntando ese archivo."])
+        : el("p", null, "Envíalo a la persona que te pasó este enlace, adjuntando ese archivo."),
+      pesoTotal() > MAX_CORREO ? el("p", null, "Pesa mucho para un correo: mejor por WeTransfer o una carpeta compartida.") : null,
+      el("p", null, "Nada se ha subido a internet: el archivo se ha hecho en tu ordenador.")
+    ]);
+  }
+
+  /* ---------------------------------------------------------- botones */
+
+  function descargarFicha() {
+    descargar("ficha.md", F.generarFicha(BANCO, estado.respuestas), "text/markdown");
+    avisar("Ficha descargada.");
+  }
+
+  function guardarRespuestas() {
+    descargar("respuestas.json", F.archivoRespuestas(BANCO, estado.respuestas), "application/json");
+    estado.cambios = false;
+    avisar("Respuestas guardadas.");
+  }
+
+  document.getElementById("btn-paquete").addEventListener("click", descargarPaquete);
+  document.getElementById("btn-guardar").addEventListener("click", guardarRespuestas);
+
+  var entradaArchivo = document.getElementById("archivo");
+  document.getElementById("btn-cargar").addEventListener("click", function () {
+    if (estado.cambios && !confirm("Hay respuestas sin guardar. Si cargas otras, se pierden. ¿Seguir?")) return;
+    entradaArchivo.value = "";
+    entradaArchivo.click();
+  });
+  entradaArchivo.addEventListener("change", function () {
+    var archivo = entradaArchivo.files && entradaArchivo.files[0];
+    if (!archivo) return;
+    var lector = new FileReader();
+    lector.onload = function () {
+      var datos;
+      try {
+        datos = JSON.parse(String(lector.result).replace(/^\uFEFF/, ""));
+      } catch (e) {
+        alert("Ese archivo no es un respuestas.json válido.");
+        return;
+      }
+      estado.respuestas = JSON.parse(JSON.stringify(F.extraerRespuestas(datos)));
+      estado.cambios = false;
+      pintar();
+      if (datos && datos.version_banco && datos.version_banco !== BANCO.version) {
+        avisar("Respuestas cargadas. Son de la versión " + datos.version_banco + " del banco y ahora es la " + BANCO.version + ": revisa las secciones.");
+      } else {
+        avisar("Respuestas cargadas.");
+      }
+    };
+    lector.onerror = function () { alert("No se ha podido leer el archivo."); };
+    lector.readAsText(archivo, "utf-8");
+  });
+
+  // Un archivo soltado fuera de su recuadro no se abre en el navegador (se perdería lo escrito).
+  window.addEventListener("dragover", function (e) { e.preventDefault(); });
+  window.addEventListener("drop", function (e) {
+    e.preventDefault();
+    if (!e.target.closest || !e.target.closest(".zona")) avisar("Suelta el archivo dentro de su recuadro, en «El ejemplo».");
+  });
+
+  window.addEventListener("beforeunload", function (e) {
+    var hayAdjuntos = Object.keys(estado.adjuntos).some(function (k) { return estado.adjuntos[k].length; });
+    if (!estado.cambios && !(hayAdjuntos && !estado.descargado)) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  pintar();
+})();
+</script>
+</body>
+</html>
